@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appligator</title>
+<style>
+  :root { --ink:#16241c; --muted:#5d6b63; --line:#dde5df; --bg:#f6f8f6; --card:#fff; --accent:#1f7a4d; --warn:#a15c00; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; flex-wrap:wrap; gap:16px; align-items:center; padding:14px 24px; background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:20px; } header h1 span { color:var(--accent); }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; }
+  .chip { padding:3px 10px; border:1px solid var(--line); border-radius:99px; font-size:13px; color:var(--muted); }
+  .chip b { color:var(--ink); }
+  main { display:grid; grid-template-columns:minmax(300px, 380px) 1fr; gap:20px; padding:20px 24px; max-width:1400px; margin:auto; }
+  @media (max-width:900px) { main { grid-template-columns:1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:20px; }
+  h2 { margin:0 0 12px; font-size:16px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 3px; }
+  input, textarea { width:100%; font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:#fff; color:inherit; }
+  textarea { resize:vertical; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  .days { display:flex; gap:6px; flex-wrap:wrap; } .days label, .check { display:flex; align-items:center; gap:4px; margin:0; color:var(--ink); font-size:14px; }
+  .days input, .check input { width:auto; }
+  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.6; cursor:default; }
+  .actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .hint { font-size:13px; color:var(--muted); margin:6px 0 0; }
+  .err { color:var(--bad); font-size:13px; margin-top:8px; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:12px; }
+  .meta { font-size:13px; color:var(--muted); margin-bottom:8px; }
+  .badge { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; background:#e8f2ec; color:var(--accent); margin-right:6px; }
+  .badge.warn { background:#fdf1e1; color:var(--warn); } .badge.bad { background:#fbe9e7; color:var(--bad); }
+  .incoming { white-space:pre-wrap; background:var(--bg); border-left:3px solid var(--accent); padding:8px 10px; margin-bottom:8px; font-size:14px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-top:1px solid var(--line); vertical-align:top; }
+  th { font-weight:600; color:var(--muted); font-size:13px; }
+  .job h3 { margin:0 0 6px; font-size:15px; } .job a { color:var(--accent); }
+  .empty { color:var(--muted); font-size:14px; }
+  .banner { background:#fdf1e1; color:var(--warn); padding:8px 24px; font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Appli<span>gator</span></h1>
+  <div class="chips" id="stats"></div>
+</header>
+<div id="banner"></div>
+<main>
+  <div>
+    <section>
+      <details id="profileBox">
+        <summary><h2 style="display:inline">Your profile</h2></summary>
+        <form id="profile">
+          <label for="p-name">Full name</label><input id="p-name" name="name" required>
+          <label for="p-target">Role you want</label><input id="p-target" name="target_role" placeholder="Senior Backend Engineer">
+          <label for="p-resume">Resume (paste text)</label><textarea id="p-resume" name="resume" rows="7"></textarea>
+          <label for="p-pdf">Resume PDF to attach (path on this computer, optional)</label><input id="p-pdf" name="resume_pdf" placeholder="C:\Users\me\resume.pdf">
+          <p class="hint">Used to answer recruiters' questions:</p>
+          <label for="p-reloc">Relocation</label><input id="p-reloc" name="relocation" placeholder="Open to Bangalore or remote">
+          <div class="row">
+            <div><label for="p-notice">Notice period</label><input id="p-notice" name="notice_period" placeholder="30 days"></div>
+            <div><label for="p-salary">Salary expectation</label><input id="p-salary" name="salary" placeholder="₹40 LPA"></div>
+          </div>
+          <label>Send on</label>
+          <div class="days" id="days"></div>
+          <div class="row">
+            <div><label for="p-h0">From hour</label><input id="p-h0" type="number" min="0" max="23" name="h0"></div>
+            <div><label for="p-h1">To hour</label><input id="p-h1" type="number" min="1" max="24" name="h1"></div>
+          </div>
+          <div class="row">
+            <div><label for="p-fu">Follow up after (days)</label><input id="p-fu" name="followup_days" placeholder="3, 7"></div>
+            <div><label for="p-cap">New jobs per day</label><input id="p-cap" type="number" min="1" max="50" name="daily_job_cap"></div>
+          </div>
+          <label class="check" style="margin-top:10px"><input type="checkbox" name="auto_send_followups"> Send follow-ups without asking me</label>
+          <div class="actions"><button class="primary">Save profile</button></div>
+          <div class="err" id="profileErr" role="alert"></div>
+        </form>
+      </details>
+    </section>
+
+    <section>
+      <h2>Add a job</h2>
+      <form id="job">
+        <div class="row">
+          <div><label for="j-company">Company</label><input id="j-company" name="company" required></div>
+          <div><label for="j-domain">Email domain</label><input id="j-domain" name="domain" placeholder="stripe.com"></div>
+        </div>
+        <label for="j-role">Role</label><input id="j-role" name="role" required>
+        <label for="j-url">Job link</label><input id="j-url" name="url" type="url">
+        <label for="j-desc">Job description</label><textarea id="j-desc" name="description" rows="4"></textarea>
+        <label for="j-people">People to reach, one per line</label>
+        <textarea id="j-people" name="contacts" rows="4" placeholder="Ananya Rao, Senior Software Engineer&#10;Rahul Khanna, Lead Recruiter, rahul@stripe.com"></textarea>
+        <p class="hint">Name, title, email. Leave the email out and it guesses first.last@domain.</p>
+        <div class="actions"><button class="primary">Draft messages</button></div>
+        <div class="err" id="jobErr" role="alert"></div>
+      </form>
+    </section>
+  </div>
+
+  <div>
+    <section>
+      <h2>Review queue</h2>
+      <div id="queue"></div>
+    </section>
+    <section>
+      <h2>Pipeline</h2>
+      <div id="pipeline"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const when = t => new Date(t * 1000).toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit'});
+let S, queueKey = '';
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} :
+    {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+
+function fillProfile(p) {
+  const f = document.getElementById('profile');
+  for (const k of ['name','target_role','resume','resume_pdf','relocation','notice_period','salary','daily_job_cap']) f.elements[k].value = p[k];
+  f.h0.value = p.send_hours[0]; f.h1.value = p.send_hours[1];
+  f.followup_days.value = p.followup_days.join(', ');
+  f.auto_send_followups.checked = p.auto_send_followups;
+  document.getElementById('days').innerHTML = DAYS.map((d, i) =>
+    `<label><input type="checkbox" value="${i}" ${p.send_days.includes(i) ? 'checked' : ''}> ${d}</label>`).join('');
+  if (!p.name || !p.resume) document.getElementById('profileBox').open = true;
+}
+
+function contactOf(cid) {
+  for (const j of S.jobs) for (const c of j.contacts) if (c.id === cid) return [c, j];
+}
+
+function renderStats() {
+  const s = S.stats, rate = s.reached ? Math.round(100 * s.replied / s.reached) : 0;
+  document.getElementById('stats').innerHTML = [
+    ['Messages sent', s.sent], ['People reached', s.reached], ['Replies', `${s.replied} (${rate}%)`],
+    ['Jobs started today', `${s.started_today}/${S.profile.daily_job_cap}`],
+    ['Gmail', S.gmail ? esc(S.gmail_address) : 'not connected'],
+  ].map(([k, v]) => `<span class="chip">${k}: <b>${v}</b></span>`).join('');
+  document.getElementById('banner').innerHTML = S.gmail ? '' :
+    '<div class="banner">Sending is off. Set GMAIL_ADDRESS and GMAIL_APP_PASSWORD, then restart. Drafting works without them.</div>';
+}
+
+function renderQueue() {
+  const items = [];
+  for (const j of S.jobs) for (const c of j.contacts) for (const m of c.messages)
+    if (['draft','failed'].includes(m.status) && m.kind !== 'incoming') items.push(m);
+  const pending = S.jobs.flatMap(j => j.contacts).filter(c => c.status === 'new' && !c.messages.length).length;
+  const key = JSON.stringify(items.map(m => [m.id, m.status, m.error])) + pending;
+  const box = document.getElementById('queue');
+  if (key === queueKey || box.contains(document.activeElement)) return;  // don't clobber edits in progress
+  queueKey = key;
+  box.innerHTML = (pending ? `<p class="hint">Drafting ${pending} message${pending > 1 ? 's' : ''}…</p>` : '') +
+    (items.length ? items.map(m => {
+      const [c, j] = contactOf(m.contact_id);
+      const incoming = m.kind === 'answer' ? c.messages.filter(x => x.kind === 'incoming').pop() : null;
+      const label = {outreach:'First message', followup:`Follow-up ${c.step}`, answer:'Reply to their answer'}[m.kind];
+      return `<div class="card" data-id="${m.id}">
+        <div class="meta"><span class="badge">${label}</span>To <b>${esc(c.name)}</b>${c.title ? ', ' + esc(c.title) : ''} at ${esc(j.company)}
+          · ${esc(c.email)} ${c.email_guessed ? '<span class="badge warn">guessed email</span>' : ''}</div>
+        ${m.error ? `<div class="err" role="alert">${m.body == null ? 'Drafting' : 'Sending'} failed: ${esc(m.error)}</div>` : ''}
+        ${incoming ? `<div class="incoming">${esc(incoming.body)}</div>` : ''}
+        ${m.body == null ? `<div class="actions"><button data-act="redraft">Try again</button><button data-act="discard">Discard</button></div>` : `
+          <label for="s${m.id}">Subject</label><input id="s${m.id}" class="subj" value="${esc(m.subject)}" ${m.kind === 'outreach' ? '' : 'disabled'}>
+          <label for="b${m.id}">Message</label><textarea id="b${m.id}" class="body" rows="8">${esc(m.body)}</textarea>
+          <div class="actions">
+            <button class="primary" data-act="approve">${m.kind === 'answer' ? 'Send now' : 'Approve & schedule'}</button>
+            <button data-act="save">Save</button><button data-act="redraft">Redraft</button><button data-act="discard">Discard</button>
+          </div>`}
+      </div>`;
+    }).join('') : (pending ? '' : '<p class="empty">Nothing to review. Add a job to get drafts.</p>'));
+}
+
+function nextStep(c) {
+  const live = c.messages.find(m => ['draft','approved','failed'].includes(m.status) && m.kind !== 'incoming');
+  if (c.status === 'stopped') return 'Stopped';
+  if (live?.status === 'approved') return `Sends ${when(Math.max(live.send_at, Date.now() / 1000))}`;
+  if (live?.status === 'failed') return 'Needs attention';
+  if (live) return 'Waiting for your review';
+  if (c.status === 'new') return 'Drafting…';
+  if (c.status === 'replied') return 'They replied';
+  const fu = S.profile.followup_days;
+  return c.step <= fu.length ? `Follow-up ${when(c.last_sent + fu[c.step - 1] * 86400)}` : 'Done following up';
+}
+
+function renderPipeline() {
+  document.getElementById('pipeline').innerHTML = S.jobs.length ? S.jobs.map(j => `
+    <div class="job card">
+      <h3>${esc(j.role)} · ${esc(j.company)} ${j.url ? `<a href="${esc(j.url)}" target="_blank" rel="noopener">job link</a>` : ''}</h3>
+      <table><thead><tr><th>Person</th><th>Email</th><th>Status</th><th>Sent</th><th>Next</th><th></th></tr></thead><tbody>
+      ${j.contacts.map(c => `<tr>
+        <td>${esc(c.name)}<br><span class="meta">${esc(c.title)}</span></td>
+        <td>${esc(c.email)}${c.email_guessed ? ' <span class="badge warn">guessed</span>' : ''}</td>
+        <td><span class="badge ${c.status === 'replied' ? '' : c.status === 'stopped' ? 'bad' : 'warn'}">${c.status}</span></td>
+        <td>${c.step}</td><td>${nextStep(c)}</td>
+        <td>${['new','active'].includes(c.status) ? `<button data-stop="${c.id}">Stop</button>` : ''}</td>
+      </tr>`).join('')}
+      </tbody></table>
+    </div>`).join('') : '<p class="empty">No jobs yet.</p>';
+}
+
+function render() { renderStats(); renderQueue(); renderPipeline(); }
+async function load() { S = await api('/api/state'); render(); }
+
+document.getElementById('profile').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, err = document.getElementById('profileErr');
+  err.textContent = '';
+  try {
+    S = await api('/api/profile', {
+      name: f.elements.name.value, target_role: f.target_role.value, resume: f.resume.value, resume_pdf: f.resume_pdf.value,
+      relocation: f.relocation.value, notice_period: f.notice_period.value, salary: f.salary.value,
+      send_days: [...document.querySelectorAll('#days input:checked')].map(x => +x.value),
+      send_hours: [+f.h0.value, +f.h1.value],
+      followup_days: f.followup_days.value.split(',').map(x => x.trim()).filter(Boolean).map(Number),
+      daily_job_cap: +f.daily_job_cap.value, auto_send_followups: f.auto_send_followups.checked,
+    });
+    render(); err.textContent = 'Saved.';
+  } catch (x) { err.textContent = x.message; }
+});
+
+document.getElementById('job').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, err = document.getElementById('jobErr'), btn = f.querySelector('button');
+  err.textContent = ''; btn.disabled = true;
+  try {
+    S = await api('/api/jobs', Object.fromEntries(new FormData(f)));
+    f.reset(); render();
+  } catch (x) { err.textContent = x.message; }
+  btn.disabled = false;
+});
+
+document.getElementById('queue').addEventListener('click', async e => {
+  const act = e.target.dataset.act; if (!act) return;
+  const card = e.target.closest('.card'), subj = card.querySelector('.subj'), body = card.querySelector('.body');
+  e.target.disabled = true;
+  try {
+    S = await api(`/api/messages/${card.dataset.id}/${act}`, body ? {subject: subj.value, body: body.value} : {});
+    queueKey = ''; document.activeElement.blur(); render();
+  } catch (x) { alert(x.message); e.target.disabled = false; }
+});
+
+document.getElementById('pipeline').addEventListener('click', async e => {
+  const id = e.target.dataset.stop; if (!id) return;
+  S = await api(`/api/contacts/${id}/stop`, {}); queueKey = ''; render();
+});
+
+api('/api/state').then(s => { S = s; fillProfile(s.profile); render(); });
+setInterval(load, 5000);
+</script>
+</body>
+</html>
